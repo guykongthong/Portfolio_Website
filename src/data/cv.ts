@@ -33,6 +33,12 @@ import airGuitarTutor from "../assets/projects/air-guitar/tutor.png";
 import airGuitarTrain from "../assets/projects/air-guitar/train.png";
 import airGuitarTest from "../assets/projects/air-guitar/test.png";
 import showproDemo from "../assets/projects/showpro/demo.mp4";
+import wasteguideScan from "../assets/projects/wasteguide/scan.png";
+import wasteguideScanResult from "../assets/projects/wasteguide/scan-result.png";
+import wasteguideMap from "../assets/projects/wasteguide/map.png";
+import wasteguideReportForm from "../assets/projects/wasteguide/report-form.png";
+import wasteguideRewards from "../assets/projects/wasteguide/rewards.png";
+import wasteguideProfile from "../assets/projects/wasteguide/profile.png";
 
 export interface ContactLink {
   label: string;
@@ -61,8 +67,10 @@ export interface ProjectMedia {
   type: "image" | "video" | "embed" | "diagram"; // "embed" is an iframe URL, e.g. a YouTube embed; "diagram" is a mermaid chart, src is its id in data/diagrams.ts
   src: string;
   alt: string;
-  fit?: "cover" | "contain"; // "contain" letterboxes portrait-oriented media instead of cropping it
-  position?: string; // CSS object-position, e.g. "50% 20%" — set via the dev-only reposition overlay
+  fit?: "cover" | "contain"; // default contain (shown whole on the stage); "cover" fills the stage edge to edge
+  position?: string; // CSS object-position, e.g. "50% 20%" — set via the dev-only reposition overlay (cover items only)
+  device?: "desktop" | "mobile" | "auto"; // "mobile" draws a phone frame, "desktop" a browser bar; "auto" (default) adds no chrome
+  poster?: string; // videos only: still frame for the thumbnail and the blurred backdrop
 }
 
 export interface Project {
@@ -76,7 +84,8 @@ export interface Project {
   liveLabel?: string; // link text, defaults to "View project"
   bullets: string[];
   media: ProjectMedia[]; // empty array renders a placeholder
-  mediaOrientation?: "landscape" | "portrait"; // frame shape; default landscape (16:10)
+  /** @deprecated ignored since MediaStage: every item sits on the same stage at its own shape */
+  mediaOrientation?: "landscape" | "portrait";
 }
 
 export interface SkillRow {
@@ -133,18 +142,18 @@ export const experiences: Experience[] = [
   {
     role: "Software Engineer Intern",
     institution: "Issa Compass (Bangkok, Thailand)",
-    date: "Incoming · Apr 2027 to Jun 2027",
+    date: "Upcoming · Apr 2027 to Jun 2027",
     bullets: [],
   },
   {
     role: "Teaching Assistant",
     institution: "Chiang Mai University",
-    date: "Nov 2025 to Oct 2026",
+    date: "Nov 2025 to present",
     context:
-      "953102: Abstract Data Types & Problem Solving · 953233: Advanced Programming · 953212: Database Systems & Design",
+      "953102: Abstract Data Types & Problem Solving 2x · 953233: Advanced Programming · 953212: Database Systems & Design",
     medium: "Java · JavaFX · SQL · ER Modeling",
     bullets: [
-      "Mentored 90+ students across three courses: ADTs and Java design, advanced programming (JavaFX, multithreading, testing, build automation), and relational database systems.",
+      "Mentored 120+ students across four courses: ADTs and Java design, advanced programming (JavaFX, multithreading, testing, build automation), and relational database systems.",
       "Delivered lab sessions on Java implementation, SQL queries, and ER modeling; graded assignments and exams with feedback on code quality and design correctness.",
     ],
   },
@@ -154,7 +163,7 @@ export const experiences: Experience[] = [
     date: "Freelance · May 2026 to Oct 2026",
     medium: "React 18 · TypeScript · TanStack · Tailwind v4",
     bullets: [
-      "Led frontend delivery on a 3-person team to ship a public-interest content platform used by four distinct user roles (member, reviewer, sponsor, admin).",
+      "Led frontend delivery on a 3-person team to ship a public-interest content platform used by five distinct user roles (guest, member, reviewer, sponsor, admin).",
       "Migrated all five role-based dashboards from mocked data to a live staging API, redesigning the email verification flow around a real link-token model and replacing silent failure states with real backend error feedback in toasts and alerts.",
       "Designed Figma wireframes and prototypes for the end-to-end user flows, then implemented a bilingual (i18n) UI in React 18, TypeScript, TanStack Router, and Tailwind CSS v4, with form validation (React Hook Form + Zod), file uploads, and authenticated API calls via Axios interceptors, in weekly Agile sprints.",
     ],
@@ -199,15 +208,37 @@ export const education: EducationEntry[] = [
 
 export const projects: Project[] = [
   {
+    name: "WasteGuide: Waste-Sorting Guide for Tourists",
+    tag: "Hackathon",
+    date: "Dec 2026",
+    meta: "4-Person Team · 1st Place, CMU Zero-Waste Hackathon 2026 (C01: Digital & Waste-Smart Tourism)",
+    stack: ["JavaScript", "Vite", "transformers.js (MobileCLIP-S0)", "Leaflet", "OpenStreetMap", "Python", "SQLite", "Docker", "AWS (EC2, ECR, SSM)", "GitHub Actions"],
+    bullets: [
+      "Built a genie-style bin panel with the Web Animations API and a frosted-glass overlay.",
+      "Added skeleton loading states, sound and haptic feedback on each sort, and a two-tap redemption step at the sample partner shops to prevent accidental taps.",
+      "Designed the user flow from item photo to bin-photo check, where each correct sort earns 10 points, capped at 100 a day.",
+      "Automated the rollout to AWS EC2 with a health check on every deploy and automatic rollback if the check fails.",
+    ],
+    media: [
+      { type: "image", src: wasteguideScan, alt: "WasteGuide: scan screen with the four bin types and the photo capture button", fit: "contain" },
+      { type: "image", src: wasteguideScanResult, alt: "WasteGuide: scan result for a plastic bottle, 85% sure, sorted to the yellow recycle bin", fit: "contain" },
+      { type: "image", src: wasteguideMap, alt: "WasteGuide: Leaflet and OpenStreetMap bin map with bin-type filters", fit: "contain" },
+      { type: "image", src: wasteguideReportForm, alt: "WasteGuide: report a problem form for a full, broken, missing or dirty bin", fit: "contain" },
+      { type: "image", src: wasteguideRewards, alt: "WasteGuide: rewards screen with points and sample partner shops", fit: "contain" },
+      { type: "image", src: wasteguideProfile, alt: "WasteGuide: profile screen with wallet code, trash sorted, points and estimated CO₂", fit: "contain" },
+    ],
+    mediaOrientation: "portrait",
+  },
+  {
     name: "CoolSense — Smart AC Occupancy Optimization",
     tag: "Hackathon",
     date: "Aug 2026",
-    meta: "5-Person Team · Project Lead · K-CAMT'26 Hackathon: Net-Zero Carbon · Winner",
+    meta: "5-Person Team · Project Lead · K-CAMT'26 Hackathon: Net-Zero Carbon · 1st Place",
     stack: ["Vue.js", "TypeScript", "Supabase", "Deno Edge Functions", "Gemini Vision API", "Vercel"],
     bullets: [
       "Led a 5-person team to 1st place, building a smart AC system that adjusts temperature and fan speed in real time based on room occupancy, including live webcam headcounting via Gemini vision. Now competing at the New Gen Energy Research Showcase, scaling it up with multi-room support and hardware integration.",
       "Designed and built the core calculation engine (occupancy density → AC mode → weather-adjusted BTU/hr → power draw), iterating it through three revisions to align with real HVAC/SEER physics.",
-      "Overcame a language barrier with teammates, most of them Korean speakers with limited English, by listening closely to how they spoke and adjusting how I pronounced words, so they could understand me far more easily.",
+      "Led a team of mostly Korean-speaking teammates with limited English, adjusting my pronunciation and pacing so they could follow me.",
       "Built the mock data generator and 168-hour simulation engine comparing the smart system against a static baseline, and led QA/testing that validated a ~30% reduction in energy use and CO₂ emissions.",
     ],
     media: [
@@ -243,12 +274,12 @@ export const projects: Project[] = [
     meta: "Freelance · Public-Interest Content Platform",
     stack: ["React 18", "TypeScript", "TanStack Router", "Tailwind CSS v4", "React Hook Form", "Zod", "Axios"],
     bullets: [
-      "Led frontend delivery on a 3-person team to ship a public-interest content platform used by four distinct user roles (member, reviewer, sponsor, admin).",
+      "Led frontend delivery on a 3-person team to ship a public-interest content platform used by five distinct user roles (guest, member, reviewer, sponsor, admin).",
       "Migrated all five role-based dashboards from mocked data to a live staging API, redesigning the email verification flow around a real link-token model and replacing silent failure states with real backend error feedback in toasts and alerts.",
       "Designed Figma wireframes and prototypes for the end-to-end user flows, then implemented a bilingual (i18n) UI in React 18, TypeScript, TanStack Router, and Tailwind CSS v4, with form validation (React Hook Form + Zod), file uploads, and authenticated API calls via Axios interceptors, in weekly Agile sprints.",
     ],
     media: [
-      { type: "image", src: tuExplore, alt: "TU: The Public Platform, Explore page with domain browsing", fit: "cover", position: "50% 0%" },
+      { type: "image", src: tuExplore, alt: "TU: The Public Platform, Explore page with domain browsing", fit: "contain", position: "50% 0%" },
       { type: "image", src: tuThreads, alt: "TU: The Public Platform — Threads page listing community-posted issues", fit: "contain" },
       { type: "image", src: tuRewards, alt: "TU: The Public Platform — Reward Marketplace page", fit: "contain" },
     ],
@@ -264,7 +295,7 @@ export const projects: Project[] = [
     bullets: [
       "Re-engineered the Core&Co store onto React, Tailwind CSS, Django REST Framework, and PostgreSQL, choosing each with a weighted-criteria measurement process (COCOMO experience multipliers, test tooling, community size, structure, functional fit) tied to goals checkable after the rebuild.",
       "Baselined the original with function point analysis (213 UFP) and SonarQube, then re-measured the rebuild with the same tools: coverage 0% to 98.7%, bugs 8 to 0, code smells 9.18 to 0.43 per KLOC, backend peak cyclomatic complexity 66 to 19.",
-      "Scoring ranked Spring Boot (78) above Django (75) and FastAPI (47); chose Django anyway for its built-in features under the deadline, then compared those predictions with how the build went.",
+      "Scored Spring Boot (78), Django (75) and FastAPI (47) and chose Django: its built-in ORM, admin and auth covered the feature set in a two-week deadline, where Spring Boot needed more code and architecture for the same features.",
       "Set up SonarQube Cloud in GitHub Actions with coverage import and a PR quality gate, and directed and reviewed an AI-assisted DRF backend with 578 tests on PostgreSQL.",
     ],
     media: [
@@ -280,11 +311,11 @@ export const projects: Project[] = [
     tag: "Coursework",
     date: "2025",
     meta: "4-Person Team · End-of-Semester Project",
-    stack: ["Node.js", "Express", "EJS", "MySQL", "Docker Compose", "GitHub Actions", "AWS EC2"],
+    stack: ["Node.js", "Express", "EJS", "MySQL", "Supabase Storage", "Docker Compose", "GitHub Actions", "AWS EC2"],
     bullets: [
       "Owned backend and infrastructure solo on a 4-person team while teammates handled UI/UX and frontend.",
       "Built a REST API with token-based auth (email verification, password reset), product catalog, cart/checkout, and order management, deployed to production on AWS.",
-      "Indexed frequently-queried fields to reduce query time and integrated Supabase Storage with URL references in MySQL to keep product images out of the database.",
+      "Indexed frequently queried fields so lookups stayed near-instant on large datasets, and integrated Supabase Storage with URL references in MySQL to keep product images out of the database.",
       "Containerized with Docker Compose and set up a GitHub Actions pipeline to auto-deploy to AWS EC2 on every push to main.",
     ],
     media: [
@@ -298,7 +329,7 @@ export const projects: Project[] = [
     tag: "Coursework",
     date: "Oct 2026 to Nov 2026",
     meta: "3-Person Team · Backend, Database & Deployment · Course 953331",
-    stack: ["Vue 3", "TypeScript", "Tailwind CSS", "Spring Boot", "PostgreSQL", "Supabase Storage (S3)", "Docker", "GitHub Actions"],
+    stack: ["Vue.js", "TypeScript", "Tailwind CSS", "Spring Boot", "PostgreSQL", "Supabase Storage (S3)", "Docker", "GitHub Actions"],
     bullets: [
       "Built the Spring Boot backend and PostgreSQL database for a platform where users study eLearning videos and pass exams to upgrade through four access levels, with admin control of users, levels, and exam questions: 19 REST endpoints and 8 JPA entities.",
       "Implemented JWT authentication with role-based access (admin and user) through Spring Security, plus server-side pagination and combined filters by level, province, and name using JPA Pageable.",
@@ -404,7 +435,7 @@ export const otherProjects: Project[] = [
 ];
 
 export const skills: SkillRow[] = [
-  { label: "Languages", items: ["Java", "Python", "JavaScript", "TypeScript", "C++"] },
+  { label: "Languages", items: ["Java", "Python", "JavaScript", "TypeScript", "C++", "Swift", "Dart"] },
   { label: "Spoken", items: ["Thai — Native", "English — Fluent (IELTS 7.5)"] },
   {
     label: "Web",
@@ -458,6 +489,7 @@ export const extracurriculars: Extracurricular[] = [
 ];
 
 export const accolades: Accolade[] = [
+  { name: "1st Place, CMU Zero-Waste Hackathon 2026 — WasteGuide, a waste-sorting app for tourists", year: "2026", kind: "award" },
   { name: "1st Place, K-CAMT'26 Hackathon: Net-Zero Carbon — led a 5-person team", year: "2026", kind: "award" },
   {
     name: "ACM ICPC Northern Thailand Regional Round — competed as part of a 3-person team and advanced to the National Round",

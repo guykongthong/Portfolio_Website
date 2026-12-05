@@ -165,19 +165,56 @@ body {
   background: var(--color-ink);
 }
 
-/* stepped photo develop, used by the hero portrait: 8 hard bands over 360ms.
+/* scroll edge blur (EdgeBlur.tsx). Mobile gets a taller, stronger band that
+   eases out toward the middle of the screen. */
+.edge-blur {
+  height: 6rem;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.edge-blur-top {
+  -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent);
+  mask-image: linear-gradient(to bottom, #000 30%, transparent);
+}
+.edge-blur-bottom {
+  -webkit-mask-image: linear-gradient(to top, #000 30%, transparent);
+  mask-image: linear-gradient(to top, #000 30%, transparent);
+}
+@media (min-width: 768px) {
+  .edge-blur {
+    height: 8rem;
+  }
+}
+@media (max-width: 767px) {
+  .edge-blur {
+    height: 12rem;
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+  .edge-blur-top {
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgb(0 0 0 / 0.7) 30%, rgb(0 0 0 / 0.3) 62%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, rgb(0 0 0 / 0.7) 30%, rgb(0 0 0 / 0.3) 62%, transparent 100%);
+  }
+  .edge-blur-bottom {
+    -webkit-mask-image: linear-gradient(to top, #000 0%, rgb(0 0 0 / 0.7) 30%, rgb(0 0 0 / 0.3) 62%, transparent 100%);
+    mask-image: linear-gradient(to top, #000 0%, rgb(0 0 0 / 0.7) 30%, rgb(0 0 0 / 0.3) 62%, transparent 100%);
+  }
+}
+
+/* photo develop, used by the hero portrait: a square opens from the centre of
+   the photo and grows out to the edges, like pixels spreading.
    Pointer devices develop on hover/focus, touch toggles .on with a tap. */
 .develop {
-  clip-path: inset(0 0 100% 0);
-  transition: clip-path 0.36s steps(8);
+  clip-path: inset(50% 50% 50% 50%);
+  transition: clip-path 2s cubic-bezier(0.45, 0, 0.2, 1);
 }
 .develop.on {
-  clip-path: inset(0 0 0 0);
+  clip-path: inset(0% 0% 0% 0%);
 }
 @media (hover: hover) and (pointer: fine) {
   .develop-trigger:hover .develop,
   .develop-trigger:focus-visible .develop {
-    clip-path: inset(0 0 0 0);
+    clip-path: inset(0% 0% 0% 0%);
   }
 }
 .hint-touch {

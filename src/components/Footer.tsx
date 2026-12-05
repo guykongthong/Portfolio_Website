@@ -65,11 +65,9 @@ export default function Footer() {
     }
   };
 
-  const plateLinks = contacts.filter((c) => c.href);
-
   return (
     <footer id="visit" aria-labelledby="visit-h" className="relative scroll-mt-16">
-      <div className="px-5 pb-16 pt-[72px] sm:px-16 sm:pb-24 sm:pt-28">
+      <div className="px-5 pb-10 pt-[72px] sm:px-16 sm:pb-14 sm:pt-28">
         <div className="mx-auto max-w-[1056px]">
           <SectionHeader room="07" meta="Visitor information" title="Visit" id="visit-h">
             <p className="mb-0 mt-4 max-w-[620px] text-[18px] leading-normal text-fg-2 md:text-[20px]">
@@ -141,21 +139,10 @@ export default function Footer() {
       </div>
 
       {/* the sky, full ink, with a solid plate of links over it */}
-      <div className="relative h-[420px] overflow-hidden border-t border-line bg-bg sm:h-[340px]">
+      <div className="relative overflow-hidden border-t border-line bg-bg pb-5 pt-10 sm:pb-6 sm:pt-12">
         <GlyphSky variant="band" className="absolute inset-0" />
-        <div className="absolute inset-x-4 bottom-4 mx-auto flex max-w-[1056px] flex-col items-start gap-1 border border-line bg-surface px-4 py-2.5 sm:inset-x-16 sm:bottom-8 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4 sm:px-5 sm:py-3">
+        <div className="relative mx-auto flex w-[calc(100%-2rem)] max-w-[1056px] flex-col items-start gap-1 border border-line bg-surface px-4 py-2.5 sm:w-[calc(100%-8rem)] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4 sm:px-5 sm:py-3">
           <nav aria-label="Footer" className="flex flex-wrap gap-x-5 sm:gap-x-6">
-            {plateLinks.map((c) => (
-              <a
-                key={c.label}
-                href={c.href}
-                target={c.href?.startsWith("http") ? "_blank" : undefined}
-                rel={c.href?.startsWith("http") ? "noreferrer" : undefined}
-                className="inline-flex min-h-11 items-center border-b-2 border-transparent font-label text-label uppercase tracking-[0.06em] hover:border-ink"
-              >
-                {c.label}
-              </a>
-            ))}
             <a href="#top" className="inline-flex min-h-11 items-center border-b-2 border-transparent font-label text-label uppercase tracking-[0.06em] hover:border-ink">
               Back to entrance
             </a>

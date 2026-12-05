@@ -1,18 +1,22 @@
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import type { Variants } from "framer-motion";
 import { contacts, profile } from "../data/cv";
+import { EASE } from "../lib/motion";
 import { useTheme } from "../lib/theme";
 
-// the floor plan: short label for the desktop bar, full room name for the menu sheet
-const rooms = [
-  { id: "top", n: "00", short: "", name: "Entrance" },
-  { id: "statement", n: "01", short: "Statement", name: "Statement" },
-  { id: "work", n: "02", short: "Work", name: "Work Experience" },
-  { id: "projects", n: "03", short: "Projects", name: "Projects" },
-  { id: "materials", n: "04", short: "Materials", name: "Materials" },
-  { id: "education", n: "05", short: "Education", name: "Education" },
-  { id: "activities", n: "06", short: "Awards", name: "Activities and Awards" },
-  { id: "visit", n: "07", short: "Visit", name: "Visit" },
-];
+// the floor plan's rooms drop in one after another, top to bottom
+const menuList: Variants = {
+  hidden: {},
+  shown: { transition: { staggerChildren: 0.06, delayChildren: 0.14 } },
+};
+const menuItem: Variants = {
+  hidden: { opacity: 0, y: -18 },
+  shown: { opacity: 1, y: 0, transition: { duration: 0.45, ease: EASE } },
+};
+import { centerOf, wipeTheme } from "../lib/themeWipe";
+
+import { rooms, useActiveRoom } from "../lib/rooms";
 
 const initials = profile.name.first[0] + profile.name.last[0];
 const email = contacts.find((c) => c.label === "Email");
@@ -42,22 +46,6 @@ function ModeIcon({ to }: { to: "light" | "dark" }) {
   );
 }
 
-/** Which room is in view, by watching a band across the upper middle of the screen. */
-function useActiveRoom() {
-  const [active, setActive] = useState("top");
-  useEffect(() => {
-    const els = rooms.map((r) => document.getElementById(r.id)).filter((el): el is HTMLElement => !!el);
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) if (e.isIntersecting) setActive(e.target.id);
-      },
-      { rootMargin: "-35% 0px -60% 0px" },
-    );
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, []);
-  return active;
-}
 
 /**
  * Sticky wayfinding bar. Transparent over the hero, then a solid surface with
@@ -71,6 +59,7 @@ export default function Nav() {
   const [open, setOpen] = useState(false);
   const active = useActiveRoom();
   const { theme, setTheme } = useTheme();
+  const reduce = useReducedMotion();
   const menuBtn = useRef<HTMLButtonElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
   const wasOpen = useRef(false);
@@ -127,12 +116,15 @@ export default function Nav() {
     };
   }, [open]);
 
-  const toggleTheme = () => setTheme(theme === "dark" ? "light" : "dark");
+  const toggleTheme = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const next = theme === "dark" ? "light" : "dark";
+    wipeTheme(centerOf(e.currentTarget), () => setTheme(next));
+  };
   const solid = scrolled || open;
 
   return (
     <header
-      className={`sticky top-0 z-50 border-b transition-colors duration-150 ${
+      className={`sticky top-0 z-50 border-b transition-colors duration-700 ease-in-out motion-reduce:transition-none ${
         solid ? "border-line bg-surface" : "border-transparent bg-transparent"
       }`}
     >
@@ -156,11 +148,17 @@ export default function Nav() {
                   key={r.id}
                   href={`#${r.id}`}
                   aria-current={on ? "location" : undefined}
-                  className={`flex min-h-11 items-center gap-2 border-b-2 border-transparent font-label text-label uppercase tracking-[0.06em] transition-colors duration-150 hover:border-ink hover:text-fg ${
+                  className={`relative flex min-h-11 items-center gap-2 border-b-2 border-transparent font-label text-label uppercase tracking-[0.06em] transition-colors duration-150 hover:border-ink hover:text-fg ${
                     on ? "text-fg" : "text-fg-2"
                   }`}
                 >
-                  {on && <span aria-hidden="true" className="h-2 w-2 rounded-full bg-accent" />}
+                  {/* sits outside the text's layout, so the label never shifts when it lights up */}
+                  <span
+                    aria-hidden="true"
+                    className={`absolute -left-3.5 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full bg-accent transition-[opacity,transform] duration-500 ease-out ${
+                      on ? "scale-100 opacity-100" : "scale-50 opacity-0"
+                    }`}
+                  />
                   {r.short}
                 </a>
               );
@@ -195,14 +193,20 @@ export default function Nav() {
         </div>
       </div>
 
-      {open && (
-        <div
+      <AnimatePresence>
+        {open && (
+        <motion.div
+          key="floor-plan"
           ref={sheet}
           id="floor-plan"
           role="dialog"
           aria-modal="true"
           aria-label="Floor plan"
           className="fixed inset-0 z-[60] flex flex-col overflow-y-auto bg-bg lg:hidden"
+          initial={reduce ? false : { clipPath: "inset(0% 0% 100% 0%)" }}
+          animate={{ clipPath: "inset(0% 0% 0% 0%)" }}
+          exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { clipPath: "inset(0% 0% 100% 0%)" }}
+          transition={{ duration: reduce ? 0 : 0.5, ease: EASE }}
         >
           <div className="flex h-16 shrink-0 items-center justify-between border-b border-line bg-surface px-4">
             <span aria-hidden="true" className="pixel-tile grid h-9 w-9 place-items-center bg-fg font-display text-base font-semibold text-bg">
@@ -221,11 +225,16 @@ export default function Nav() {
           </div>
 
           <p className="mx-4 mt-6 font-label text-label uppercase tracking-[0.06em] text-fg-2">Floor plan</p>
-          <ol className="mx-4 mt-2 flex flex-col">
+          <motion.ol
+            className="mx-4 mt-2 flex flex-col"
+            variants={menuList}
+            initial={reduce ? false : "hidden"}
+            animate="shown"
+          >
             {rooms.map((r) => {
               const on = active === r.id;
               return (
-                <li key={r.id}>
+                <motion.li key={r.id} variants={menuItem}>
                   <a
                     href={`#${r.id}`}
                     onClick={() => setOpen(false)}
@@ -234,12 +243,17 @@ export default function Nav() {
                   >
                     <span className="font-label text-label text-fg-2">{r.n}</span>
                     <span className="font-display text-[22px] font-medium leading-tight">{r.name}</span>
-                    {on ? <span aria-hidden="true" className="h-2 w-2 rounded-full bg-accent" /> : <span />}
+                    <span
+                      aria-hidden="true"
+                      className={`h-2 w-2 rounded-full bg-accent transition-[opacity,transform] duration-500 ease-out ${
+                        on ? "scale-100 opacity-100" : "scale-50 opacity-0"
+                      }`}
+                    />
                   </a>
-                </li>
+                </motion.li>
               );
             })}
-          </ol>
+          </motion.ol>
 
           <div className="mx-4 mb-6 mt-auto flex flex-col gap-4 pt-8">
             <div role="group" aria-label="Colour mode" className="grid grid-cols-2 border border-line-strong">
@@ -248,7 +262,7 @@ export default function Nav() {
                   key={m}
                   type="button"
                   aria-pressed={theme === m}
-                  onClick={() => setTheme(m)}
+                  onClick={(e) => wipeTheme(centerOf(e.currentTarget), () => setTheme(m))}
                   className={`flex h-11 items-center justify-center gap-2 font-label text-label uppercase tracking-[0.06em] ${
                     theme === m ? "bg-fg text-bg" : "text-fg-2"
                   }`}
@@ -264,8 +278,9 @@ export default function Nav() {
               </a>
             )}
           </div>
-        </div>
-      )}
+        </motion.div>
+          )}
+      </AnimatePresence>
     </header>
   );
 }

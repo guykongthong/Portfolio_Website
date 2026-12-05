@@ -1,6 +1,8 @@
 import Nav from "../components/Nav";
 import Footer from "../components/Footer";
 import GlyphSky from "../components/GlyphSky";
+import EdgeBlur from "../components/EdgeBlur";
+import SectionRail from "../components/SectionRail";
 import Hero from "../sections/Hero";
 import Statement from "../sections/Statement";
 import Exhibitions from "../sections/Exhibitions";
@@ -19,6 +21,8 @@ export default function Home() {
   return (
     <div className="relative min-h-screen text-fg">
       <Nav />
+      <EdgeBlur />
+      <SectionRail />
       <main>
         <Hero />
         <div className="relative isolate">
