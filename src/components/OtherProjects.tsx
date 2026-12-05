@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
+import type { Variants } from "framer-motion";
 import type { Project } from "../data/cv";
-import ProjectMedia from "./ProjectMedia";
-import Frame from "./Frame";
+import MediaStage from "./MediaStage";
+import { DUR, EASE, EASE_IN_OUT } from "../lib/motion";
 
-const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const TAGS_IN_ROW = 3;
 
 function slugify(name: string) {
@@ -38,10 +38,20 @@ function PlusMinus({ open }: { open: boolean }) {
   );
 }
 
+// placard blocks step in one after another once the panel opens
+const placardList: Variants = {
+  hidden: {},
+  shown: { transition: { staggerChildren: DUR.stagger, delayChildren: DUR.staggerDelay } },
+};
+const placardBlock: Variants = {
+  hidden: { opacity: 0, y: 8 },
+  shown: { opacity: 1, y: 0, transition: { duration: 0.35, ease: EASE } },
+};
+
 /** The opened piece: framed media on top, the placard text underneath. */
-function ProjectPanel({ p, no }: { p: Project; no: string }) {
+function ProjectPanel({ p, no, id }: { p: Project; no: string; id: string }) {
+  const reduce = useReducedMotion();
   const hasMedia = p.media.length > 0;
-  const portrait = p.mediaOrientation === "portrait";
   const facts = [
     { k: "Type", v: p.tag },
     { k: "Date", v: p.date },
@@ -51,27 +61,27 @@ function ProjectPanel({ p, no }: { p: Project; no: string }) {
   return (
     <div className="flex flex-col gap-6 pb-8 pt-1 md:gap-8 md:pb-12 md:pt-2">
       {hasMedia && (
-        // image on top, full width of the list. portrait pieces get a narrower cap so they don't tower
-        <div className={portrait ? "w-full max-w-[26rem] self-start" : "w-full"}>
-          <Frame
-            caption={
-              <>
-                <span>
-                  No. {no} / {p.tag}
-                </span>
-                {p.media.length > 1 && <span>{p.media.length} pieces</span>}
-              </>
-            }
-          >
-            <ProjectMedia media={p.media} name={p.name} orientation={p.mediaOrientation} bordered={false} />
-          </Frame>
-        </div>
+        // the stage spans the whole list column, same size for every project and every item
+        <motion.div
+          className="w-full"
+          initial={reduce ? false : { opacity: 0, scale: 0.985, filter: "blur(6px)" }}
+          animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
+          transition={{ duration: DUR.stageIn, ease: EASE }}
+        >
+          <MediaStage media={p.media} name={p.name} id={`${id}-media`} caption={`No. ${no} / ${p.tag}`} />
+        </motion.div>
       )}
 
-      <div className="flex min-w-0 max-w-[48rem] flex-col gap-[18px]">
-        <p className="m-0 text-[18px] leading-normal [text-wrap:pretty] md:text-[20px]">{p.meta}</p>
+      <motion.div
+        data-placard
+        className="flex min-w-0 max-w-[48rem] flex-col gap-[18px]"
+        variants={placardList}
+        initial={reduce ? false : "hidden"}
+        animate="shown"
+      >
+        <motion.p variants={placardBlock} className="m-0 text-[18px] leading-normal [text-wrap:pretty] md:text-[20px]">{p.meta}</motion.p>
 
-        <dl className="m-0 grid grid-cols-1 border border-line bg-surface sm:grid-cols-3">
+        <motion.dl variants={placardBlock} className="m-0 grid grid-cols-1 border border-line bg-surface sm:grid-cols-3">
           {facts.map((f, i) => (
             <div
               key={f.k}
@@ -83,15 +93,15 @@ function ProjectPanel({ p, no }: { p: Project; no: string }) {
               <dd className="m-0 text-right text-[14px] leading-snug sm:text-left">{f.v}</dd>
             </div>
           ))}
-        </dl>
+        </motion.dl>
 
-        <ul className="ink-bullets m-0 flex list-none flex-col gap-2 p-0 text-body">
+        <motion.ul variants={placardBlock} className="ink-bullets m-0 flex list-none flex-col gap-2 p-0 text-body">
           {p.bullets.map((b, j) => (
             <li key={j}>{b}</li>
           ))}
-        </ul>
+        </motion.ul>
 
-        <div className="flex flex-col gap-2">
+        <motion.div variants={placardBlock} className="flex flex-col gap-2">
           <span className="font-label text-label uppercase tracking-[0.06em] text-fg-2">Medium</span>
           <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
             {p.stack.map((s) => (
@@ -100,10 +110,10 @@ function ProjectPanel({ p, no }: { p: Project; no: string }) {
               </li>
             ))}
           </ul>
-        </div>
+        </motion.div>
 
         {p.liveHref && (
-          <div className="flex flex-wrap gap-3">
+          <motion.div variants={placardBlock} className="flex flex-wrap gap-3">
             <a
               href={p.liveHref}
               target="_blank"
@@ -115,9 +125,9 @@ function ProjectPanel({ p, no }: { p: Project; no: string }) {
                 <path d="M4 0h8v8h-2V3.5L1.5 12 0 10.5 8.5 2H4z" />
               </svg>
             </a>
-          </div>
+          </motion.div>
         )}
-      </div>
+      </motion.div>
     </div>
   );
 }
@@ -158,25 +168,28 @@ export default function OtherProjects({
     return () => window.removeEventListener("hashchange", scrollToHash);
   }, [reduce, prefix]);
 
-  const timer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  // The row you clicked keeps its place on screen. When another piece above it
+  // closes, the page would jump, so after the change we scroll by the same amount.
+  const anchor = useRef<{ slug: string; top: number } | null>(null);
+  const rowEls = useRef<Record<string, HTMLLIElement | null>>({});
+  useLayoutEffect(() => {
+    const a = anchor.current;
+    anchor.current = null;
+    if (!a) return;
+    const row = rowEls.current[a.slug];
+    if (!row) return;
+    const delta = row.getBoundingClientRect().top - a.top;
+    if (Math.abs(delta) > 0.5) window.scrollBy({ top: delta, behavior: "instant" as ScrollBehavior });
+  }, [open, prefix]);
 
   const toggle = (slug: string) => {
     const next = open === slug ? null : slug;
+    const row = rowEls.current[slug];
+    anchor.current = row ? { slug, top: row.getBoundingClientRect().top } : null;
     setOpen(next);
     const url = window.location.pathname + window.location.search;
     if (next) window.history.replaceState(null, "", `#${prefix}-${next}`);
     else if (slugFromHash(prefix) === slug) window.history.replaceState(null, "", url);
-
-    // the old piece collapses above while the new one opens, so the page shifts.
-    // wait for that to settle, then bring the new row to the top of the view.
-    window.clearTimeout(timer.current);
-    if (next) {
-      timer.current = window.setTimeout(
-        () => document.getElementById(`${prefix}-${next}`)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }),
-        reduce ? 0 : 340,
-      );
-    }
   };
 
   return (
@@ -189,7 +202,7 @@ export default function OtherProjects({
         const panelId = `${prefix}-${slug}-panel`;
 
         return (
-          <li key={p.name} id={`${prefix}-${slug}`} className={`scroll-mt-20 border-t ${isOpen ? "border-fg" : "border-line"}`}>
+          <li key={p.name} id={`${prefix}-${slug}`} ref={(el) => { rowEls.current[slug] = el; }} className={`scroll-mt-20 border-t ${isOpen ? "border-fg" : "border-line"}`}>
             <h3 className="m-0">
               <button
                 id={buttonId}
@@ -218,22 +231,23 @@ export default function OtherProjects({
             </h3>
 
             <div id={panelId}>
-              <AnimatePresence initial={false}>
-                {isOpen && (
-                  <motion.div
-                    key="panel"
-                    role="region"
-                    aria-labelledby={buttonId}
-                    initial={reduce ? false : { height: 0, opacity: 0 }}
-                    animate={{ height: "auto", opacity: 1 }}
-                    exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { height: 0, opacity: 0 }}
-                    transition={{ duration: 0.3, ease: EASE }}
-                    className="overflow-hidden"
-                  >
-                    <ProjectPanel p={p} no={no} />
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              {/* no exit animation: the old piece is removed in the same render as the new one opens,
+                  so the scroll correction in the layout effect sees the final layout */}
+              {isOpen && (
+                <motion.div
+                  role="region"
+                  aria-labelledby={buttonId}
+                  initial={reduce ? false : { height: 0, opacity: 0 }}
+                  animate={{ height: "auto", opacity: 1 }}
+                  transition={{
+                    height: { duration: DUR.expand, ease: EASE_IN_OUT },
+                    opacity: { duration: DUR.expandFade, delay: DUR.expandFadeDelay, ease: EASE },
+                  }}
+                  className="overflow-hidden"
+                >
+                  <ProjectPanel p={p} no={no} id={`${prefix}-${slug}`} />
+                </motion.div>
+              )}
             </div>
           </li>
         );

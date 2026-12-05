@@ -47,7 +47,7 @@ function alreadyDecoded() {
  * Room 00, the entrance. The name decodes out of random glyphs once per
  * session (1.1s), the role line under it rotates every 3.2s, and the first
  * piece on the wall is an ASCII self-portrait generated from the real photo,
- * which develops in 8 stepped bands on hover/focus, or toggles with a tap.
+ * which develops from the centre outward on hover/focus, or toggles with a tap.
  * The real name is always in the DOM (an invisible copy holds the width, the
  * h1 carries aria-label). Reduced motion: everything renders final and still.
  */
@@ -64,6 +64,27 @@ export default function Hero() {
   const paused = useRef(false);
   const subIndex = useRef(0);
   const advance = useRef<() => void>(() => {});
+
+  // the photo develops by itself once the hero is on screen (the first view of the page),
+  // a moment after it lands. Hover, focus and tap still work after that.
+  useEffect(() => {
+    const el = pieceRef.current;
+    if (!el) return;
+    let timer = 0;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        io.disconnect();
+        timer = window.setTimeout(() => setRevealed(true), 500);
+      },
+      { threshold: 0.6 },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      window.clearTimeout(timer);
+    };
+  }, []);
 
   // name decode + subtitle rotation, one 50ms ticker
   useEffect(() => {
